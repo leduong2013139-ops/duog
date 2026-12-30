@@ -1,0 +1,128 @@
+-- duog hub loader — tương thích executor (Delta, Arceus X, Solara, Codex...)
+-- Cách dùng: loadstring(game:HttpGet("URL_FILE_NAY"))()
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local HUB_NAME = "duog hub"
+local VERSION = "1.0"
+
+pcall(function()
+    -- ── UI duog hub ───────────────────────────────────────────────
+    local oldGui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("DuogHubUI")
+    if oldGui then oldGui:Destroy() end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "DuogHubUI"
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 230, 0, 86)
+    frame.Position = UDim2.new(0, 16, 0, 16)
+    frame.BackgroundColor3 = Color3.fromRGB(22, 22, 30)
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -12, 0, 26)
+    title.Position = UDim2.new(0, 6, 0, 6)
+    title.BackgroundTransparency = 1
+    title.Text = HUB_NAME .. "  v" .. VERSION
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 16
+    title.TextColor3 = Color3.fromRGB(140, 220, 255)
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = frame
+
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(1, -12, 0, 20)
+    status.Position = UDim2.new(0, 6, 0, 32)
+    status.BackgroundTransparency = 1
+    status.Text = "đang khởi tạo..."
+    status.Font = Enum.Font.Gotham
+    status.TextSize = 12
+    status.TextColor3 = Color3.fromRGB(200, 200, 210)
+    status.TextXAlignment = Enum.TextXAlignment.Left
+    status.Parent = frame
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -12, 0, 6)
+    barBg.Position = UDim2.new(0, 6, 0, 58)
+    barBg.BackgroundColor3 = Color3.fromRGB(50, 50, 65)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = frame
+
+    local bar = Instance.new("Frame")
+    bar.Size = UDim2.new(0, 0, 1, 0)
+    bar.BackgroundColor3 = Color3.fromRGB(120, 200, 255)
+    bar.BorderSizePixel = 0
+    bar.Parent = barBg
+
+    local function set_progress(p)
+        bar:TweenSize(UDim2.new(math.clamp(p, 0, 1), 0, 1, 0), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.2, true)
+    end
+
+    local function set_status(t)
+        status.Text = t
+    end
+
+    -- ── Router game ───────────────────────────────────────────────
+    local url
+
+    if game.PlaceId == 107778070777162 or game.PlaceId == 80978566387592 then
+        url = "https://raw.githubusercontent.com/realkidhub/Games/refs/heads/main/RealKidEgg.lua"
+        set_status("game: RealKidEgg")
+    elseif game.GameId == 10200395747 then
+        url = "https://raw.githubusercontent.com/realkidhub/Games/refs/heads/main/GaG2.lua"
+        set_status("game: GaG2")
+    else
+        url = "https://raw.githubusercontent.com/realkidhub/Games/refs/heads/main/BloxFruits.lua"
+        set_status("game: BloxFruits")
+    end
+
+    set_progress(0.15)
+
+    -- ── Fetch script con ──────────────────────────────────────────
+    local ok, src = pcall(function()
+        return game:HttpGet(url)
+    end)
+
+    if not ok or not src or #src < 20 then
+        set_status("tải script thất bại — thử lại sau")
+        warn("[" .. HUB_NAME .. "] Không tải được: " .. tostring(url))
+        return
+    end
+
+    set_progress(0.65)
+    set_status("đã tải script — đang chạy...")
+
+    local fn, err = loadstring(src)
+    if not fn then
+        set_status("lỗi loadstring")
+        warn("[" .. HUB_NAME .. "] loadstring lỗi: " .. tostring(err))
+        return
+    end
+
+    -- Gọi script con, chạy trong pcall để không crash loader
+    local runOk, runErr = pcall(fn)
+    if not runOk then
+        set_status("script con lỗi khi chạy")
+        warn("[" .. HUB_NAME .. "] script con lỗi: " .. tostring(runErr))
+        return
+    end
+
+    set_progress(1)
+    set_status("loaded ✓")
+
+    -- Auto ẩn UI sau 4s để không che script con
+    task.delay(4, function()
+        if gui and gui.Parent then
+            gui:Destroy()
+        end
+    end)
+end)
